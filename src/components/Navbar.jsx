@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
-import useThemeStore from '../store/themeStore';
+import useThemeStore from '../store/Themestore';
 import '../components/Navbar.css';
 import '../style.css'
 

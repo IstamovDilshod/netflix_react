@@ -4,12 +4,21 @@ import api from '../api/axios';
 import useAuthStore from '../store/authStore';
 import '../style.css'
 
+const BASE_URL = 'http://127.0.0.1:8000';
+
+const getPosterUrl = (poster) => {
+  if (!poster) return null;
+  if (poster.startsWith('http')) return poster;
+  return `${BASE_URL}${poster.startsWith('/') ? '' : '/'}${poster}`;
+};
+
 export default function FilmDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const [film, setFilm] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [posterError, setPosterError] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -52,11 +61,7 @@ export default function FilmDetail() {
 
   const typeLabel = { movie: '🎬 Film', series: '📺 Serial', cartoon: '🎨 Multfilm' };
   const isAdmin = user?.is_staff;
-
-  const handleAdminEdit = () => {
-    // Film slugini state orqali Admin panelga uzatamiz
-    navigate('/admin-panel', { state: { editSlug: film.slug } });
-  };
+  const posterUrl = getPosterUrl(film.poster);
 
   return (
     <div className="page-wrapper">
@@ -65,25 +70,28 @@ export default function FilmDetail() {
 
           {/* Poster */}
           <div className="film-detail__poster-wrap">
-            <img
-              src={film.poster ? `http://127.0.0.1:8000${film.poster}` : null}
-              alt={film.title}
-              className="film-detail__poster"
-              onError={e => {
-                e.target.style.display = 'none';
-                const wrap = e.target.parentElement;
-                wrap.style.background = 'var(--bg-subtle)';
-                wrap.style.minHeight = '380px';
-                wrap.style.display = 'flex';
-                wrap.style.alignItems = 'center';
-                wrap.style.justifyContent = 'center';
-                const icon = document.createElement('div');
-                icon.textContent = '🎬';
-                icon.style.fontSize = '64px';
-                icon.style.opacity = '0.3';
-                wrap.appendChild(icon);
-              }}
-            />
+            {posterUrl && !posterError ? (
+              <img
+                src={posterUrl}
+                alt={film.title}
+                className="film-detail__poster"
+                onError={() => setPosterError(true)}
+              />
+            ) : (
+              <div style={{
+                width: '100%',
+                minHeight: 380,
+                background: 'var(--bg-subtle)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 56,
+                opacity: 0.25,
+                borderRadius: 16,
+              }}>
+                🎬
+              </div>
+            )}
           </div>
 
           {/* Info */}
@@ -158,23 +166,15 @@ export default function FilmDetail() {
 
             <div className="film-detail__actions">
               {isAdmin ? (
-                /* Admin: Ko'rish yo'q, faqat tahrirlash va qaytish */
                 <>
-                  <button
-                    className="watch-btn"
-                    onClick={handleAdminEdit}
-                  >
+                  <button className="watch-btn" onClick={() => navigate('/admin-panel', { state: { editSlug: film.slug } })}>
                     ✏️ Tahrirlash
                   </button>
-                  <button
-                    className="trailer-btn"
-                    onClick={() => navigate('/admin-panel')}
-                  >
+                  <button className="trailer-btn" onClick={() => navigate('/admin-panel')}>
                     ⚡ Admin panel
                   </button>
                 </>
               ) : (
-                /* User: Ko'rish tugmasi */
                 <button className="watch-btn" onClick={() => navigate(`/watch/${slug}`)}>
                   ▶ Ko'rish
                 </button>
@@ -203,13 +203,9 @@ export default function FilmDetail() {
                 onClick={() => !isAdmin && navigate(`/watch/${slug}?season=${ep.season}&episode=${ep.episode_number}`)}
                 style={{ cursor: isAdmin ? 'default' : 'pointer' }}
               >
-                <div className="episode-item__number">
-                  {ep.season}×{ep.episode_number}
-                </div>
+                <div className="episode-item__number">{ep.season}×{ep.episode_number}</div>
                 <span className="episode-item__title">{ep.title}</span>
-                {ep.duration > 0 && (
-                  <span className="episode-item__duration">{ep.duration} daq</span>
-                )}
+                {ep.duration > 0 && <span className="episode-item__duration">{ep.duration} daq</span>}
               </div>
             ))}
           </div>
